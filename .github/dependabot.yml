@@ -1,0 +1,12 @@
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # Keep version updates off; this entry exists only so the ignore rule
+    # below also applies to Dependabot security updates.
+    open-pull-requests-limit: 0
+    ignore:
+      # The plugin is tested against Serverless Framework 2.x, pinned to 2.72.3.
+      - dependency-name: "serverless"
