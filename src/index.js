@@ -5,7 +5,8 @@ const fs = require('fs');
 const path = require('path');
 const net = require('net');
 const { promisify } = require('es6-promisify');
-const exec = promisify(require('child_process').exec);
+// Run commands without a shell, so config values can't inject commands (#303)
+const execFile = promisify(require('child_process').execFile);
 
 // Default stage used by Serverless
 const DEFAULT_STAGE = 'dev';
@@ -479,7 +480,7 @@ class LocalstackPlugin {
     }
 
     const getContainer = () => {
-      return exec('docker ps').then((stdout) => {
+      return execFile('docker', ['ps']).then((stdout) => {
         const exists = stdout
           .split('\n')
           .filter(
@@ -506,7 +507,7 @@ class LocalstackPlugin {
       }
       return this.sleep(4000).then(() => {
         this.log(`Checking state of LocalStack container ${containerID}`);
-        return exec(`docker logs "${containerID}"`).then((logs) => {
+        return execFile('docker', ['logs', containerID]).then((logs) => {
           const ready = logs
             .split('\n')
             .filter((line) => line.indexOf('Ready.') >= 0);
@@ -521,9 +522,12 @@ class LocalstackPlugin {
     const addNetworks = async (containerID) => {
       if (this.config.networks) {
         for (const network in this.config.networks) {
-          await exec(
-            `docker network connect "${this.config.networks[network]}" ${containerID}`,
-          );
+          await execFile('docker', [
+            'network',
+            'connect',
+            this.config.networks[network],
+            containerID,
+          ]);
         }
       }
       return containerID;
@@ -547,7 +551,7 @@ class LocalstackPlugin {
       env.IMAGE_NAME = this.getLocalstackImage();
 
       const options = { env: env, maxBuffer };
-      return exec('localstack start -d', options)
+      return execFile('localstack', ['start', '-d'], options)
         .then(getContainer)
         .then((containerID) => addNetworks(containerID))
         .then((containerID) => checkStatus(containerID));
@@ -557,9 +561,12 @@ class LocalstackPlugin {
       this.log(
         'Starting LocalStack using the provided docker-compose file. This can take a while.',
       );
-      return exec(
-        `docker-compose -f ${this.config.docker.compose_file} up -d`,
-      ).then(getContainer);
+      return execFile('docker-compose', [
+        '-f',
+        this.config.docker.compose_file,
+        'up',
+        '-d',
+      ]).then(getContainer);
     };
 
     return getContainer().then((containerID) => {
