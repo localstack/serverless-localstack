@@ -33,7 +33,7 @@
   },
   "homepage": "https://github.com/localstack/serverless-localstack",
   "dependencies": {
-    "adm-zip": "^0.5.10",
+    "adm-zip": "^0.6.1",
     "aws-sdk": "^2.402.0",
     "es6-promisify": "^6.0.1"
   },
